@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<title>Il mio armadio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f4f5;color:#18181b;padding-bottom:90px}
+header{background:#0f766e;color:#fff;padding:14px 16px}
+h1{margin:0;font-size:20px}
+#totali{font-size:13px;margin-top:4px}
+.barra{display:flex;gap:8px;padding:10px 12px}
+select,input,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #d4d4d8;background:#fff;color:inherit}
+.barra select{flex:1}
+button.primo{background:#0f766e;color:#fff;border-color:#0f766e}
+#griglia{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:0 12px}
+.carta{background:#fff;border-radius:12px;overflow:hidden;border:0;padding:0;text-align:left}
+.carta img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.carta div{padding:8px;font-size:14px}
+#nuovo{position:fixed;right:16px;bottom:20px;border-radius:30px;padding:16px 22px}
+dialog{width:94%;max-width:480px;border:0;border-radius:16px;padding:16px}
+form{display:flex;flex-direction:column;gap:10px}
+label{font-size:13px;display:flex;flex-direction:column;gap:4px}
+#anteprime{display:flex;gap:8px;overflow-x:auto}
+#anteprime img{height:160px;border-radius:8px}
+.riga{display:flex;gap:8px;flex-wrap:wrap}
+.riga button{flex:1}
+footer{display:flex;gap:8px;padding:20px 12px}
+footer button{flex:1}
+</style>
+</head>
+<body>
+<header><h1>Il mio armadio</h1><div id="totali"></div></header>
+<div class="barra">
+  <select id="stato"><option value="disp">Disponibili</option><option value="venduti">Venduti</option><option value="tutti">Tutti</option></select>
+  <select id="filtro"></select>
+</div>
+<main id="griglia"></main>
+<footer>
+  <button id="esporta">Salva backup</button>
+  <button id="importa">Ripristina backup</button>
+  <input id="fileBackup" type="file" accept=".json" hidden>
+</footer>
+<button id="nuovo" class="primo">+ Nuovo</button>
+
+<dialog id="scheda">
+<form id="form">
+  <div id="anteprime"></div>
+  <label>Scatta una foto<input id="scatta" type="file" accept="image/*" capture="environment"></label>
+  <label>Dalla galleria (aggiunge a quelle presenti)<input id="foto" type="file" accept="image/*" multiple></label>
+  <label>Nome<input id="nome" required></label>
+  <label>Categoria<input id="categoria" list="categorie" required></label>
+  <datalist id="categorie"></datalist>
+  <label>Prezzo pagato (€)<input id="pagato" type="number" min="0" step="0.01"></label>
+  <label>Prezzo di vendita (€)<input id="vendita" type="number" min="0" step="0.01"></label>
+  <div class="riga">
+    <button type="button" id="condividi">Condividi foto</button>
+    <button type="button" id="scarica">Scarica foto</button>
+  </div>
+  <div class="riga">
+    <button type="submit" class="primo">Salva</button>
+    <button type="button" id="venduto">Segna venduto</button>
+  </div>
+  <div class="riga">
+    <button type="button" id="elimina">Elimina</button>
+    <button type="button" id="chiudi">Chiudi</button>
+  </div>
+</form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
