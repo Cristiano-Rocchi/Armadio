@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const CATEGORIE = {
-  Abbigliamento: ['Giacche', 'Scarpe', 'Maglie', 'Pantaloni', 'Borse', 'Cappelli'],
+  'Abbigliamento uomo': ['Giacche', 'Scarpe', 'Maglie', 'Pantaloni', 'Borse', 'Cappelli'],
+  'Abbigliamento donna': ['Giacche', 'Scarpe', 'Maglie', 'Pantaloni', 'Borse', 'Cappelli', 'Vestiti', 'Gonne'],
   Giochi: ['Giochi da tavolo', 'Videogiochi'],
   Altro: []
 };
@@ -8,6 +9,8 @@ let filtroCat = '', filtroSotto = '';
 
 // porta gli articoli salvati con le vecchie categorie nella nuova struttura
 function sistema(a) {
+  // la vecchia sezione "Abbigliamento" diventa quella da uomo
+  if (a.categoria === 'Abbigliamento') a = { ...a, categoria: 'Abbigliamento uomo' };
   if (CATEGORIE[a.categoria] && (!CATEGORIE[a.categoria].length || CATEGORIE[a.categoria].includes(a.sotto))) return a;
   const nome = String(a.categoria).trim().toLowerCase();
   for (const [categoria, lista] of Object.entries(CATEGORIE)) {
@@ -98,7 +101,17 @@ function disegna() {
 }
 
 function anteprime() {
-  $('anteprime').replaceChildren(...foto.map(src => el('img', { src })));
+  $('anteprime').replaceChildren(...foto.map((src, i) => {
+    const box = el('div', { className: 'anteprima' });
+    const x = el('button', { type: 'button', textContent: '✕', onclick: () => {
+      if (!confirm('Eliminare questa foto?')) return;
+      foto.splice(i, 1);
+      anteprime();
+    } });
+    x.setAttribute('aria-label', 'Elimina foto ' + (i + 1));
+    box.append(el('img', { src }), x);
+    return box;
+  }));
 }
 
 function apriScheda(a) {
