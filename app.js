@@ -1,5 +1,21 @@
 const $ = id => document.getElementById(id);
-const BASE = ['Scarpe', 'Giacche', 'Maglie', 'Pantaloni', 'Borse', 'Altro'];
+const CATEGORIE = {
+  Abbigliamento: ['Giacche', 'Scarpe', 'Maglie', 'Pantaloni', 'Borse', 'Cappelli'],
+  Giochi: ['Giochi da tavolo', 'Videogiochi'],
+  Altro: []
+};
+let filtroCat = '', filtroSotto = '';
+
+// porta gli articoli salvati con le vecchie categorie nella nuova struttura
+function sistema(a) {
+  if (CATEGORIE[a.categoria] && (!CATEGORIE[a.categoria].length || CATEGORIE[a.categoria].includes(a.sotto))) return a;
+  const nome = String(a.categoria).trim().toLowerCase();
+  for (const [categoria, lista] of Object.entries(CATEGORIE)) {
+    const sotto = lista.find(s => s.toLowerCase() === nome);
+    if (sotto) return { ...a, categoria, sotto };
+  }
+  return { ...a, categoria: 'Altro', sotto: '' };
+}
 let db, articoli = [], corrente = null, foto = [], lavoro = Promise.resolve();
 
 const apri = () => new Promise((ok, ko) => {
@@ -32,36 +48,53 @@ const el = (tag, props = {}) => Object.assign(document.createElement(tag), props
 const euro = n => n.toFixed(2).replace('.', ',') + ' €';
 
 async function carica() {
-  articoli = (await esegui('readonly', s => s.getAll())).sort((a, b) => b.creato - a.creato);
-  const cat = [...new Set([...BASE, ...articoli.map(a => a.categoria)])];
-  const scelta = $('filtro').value;
-  $('filtro').replaceChildren(new Option('Tutte le categorie', ''), ...cat.map(c => new Option(c, c)));
-  $('filtro').value = cat.includes(scelta) ? scelta : '';
-  $('categorie').replaceChildren(...cat.map(c => new Option(c, c)));
+  articoli = (await esegui('readonly', s => s.getAll())).map(sistema).sort((a, b) => b.creato - a.creato);
   disegna();
 }
 
+function pulsanti(nav, voci, attiva, scegli) {
+  $(nav).replaceChildren(...['', ...voci].map(v => {
+    const b = el('button', { textContent: v || 'Tutti', onclick: () => { scegli(v); disegna(); } });
+    b.setAttribute('aria-pressed', v === attiva);
+    return b;
+  }));
+}
+
+// mostra le sottocategorie solo quando la categoria ne ha
+function sottocategorie(scelta = '') {
+  const lista = CATEGORIE[$('categoria').value] || [];
+  $('sotto').replaceChildren(new Option('Scegli…', ''), ...lista.map(s => new Option(s, s)));
+  $('sotto').value = scelta;
+  $('sotto').required = lista.length > 0;
+  $('rigaSotto').hidden = !lista.length;
+}
+
 function disegna() {
-  const st = $('stato').value, c = $('filtro').value;
-  const lista = articoli.filter(a =>
-    (st === 'tutti' || (st === 'venduti') === a.venduto) && (!c || a.categoria === c));
+  pulsanti('filtri', Object.keys(CATEGORIE), filtroCat, v => { filtroCat = v; filtroSotto = ''; });
+  const figlie = CATEGORIE[filtroCat] || [];
+  if (figlie.length) pulsanti('sottofiltri', figlie, filtroSotto, v => { filtroSotto = v; });
+  else $('sottofiltri').replaceChildren();
+  const st = $('stato').value;
+  const scelti = articoli.filter(a =>
+    (!filtroCat || a.categoria === filtroCat) && (!filtroSotto || a.sotto === filtroSotto));
+  const lista = scelti.filter(a => st === 'tutti' || (st === 'venduti') === a.venduto);
   $('griglia').replaceChildren(...lista.map(a => {
     const b = el('button', { className: 'carta', onclick: () => apriScheda(a) });
     const testo = el('div');
     testo.append(el('b', { textContent: a.nome }), el('br'),
-      a.categoria + (a.venduto ? ' · VENDUTO' : ''));
+      (a.sotto || a.categoria) + (a.venduto ? ' · VENDUTO' : ''));
     b.append(el('img', { src: a.foto[0] || '', alt: a.nome }), testo);
     return b;
   }));
-  const v = articoli.filter(a => a.venduto);
+  const v = scelti.filter(a => a.venduto);
   // incassi dei venduti meno la spesa per tutti gli articoli (calcolo in centesimi)
   const cent = n => Math.round((n || 0) * 100);
-  const g = articoli.reduce((t, a) => t + (a.venduto ? cent(a.vendita) : 0) - cent(a.pagato), 0) / 100;
+  const g = scelti.reduce((t, a) => t + (a.venduto ? cent(a.vendita) : 0) - cent(a.pagato), 0) / 100;
   const saldo = el('b', { textContent: (g > 0 ? '+' : '') + euro(g) });
   saldo.style.cssText = 'background:#fff;border-radius:6px;padding:2px 8px;color:' +
     (g < 0 ? '#dc2626' : g > 0 ? '#15803d' : '#18181b');
   $('totali').replaceChildren(
-    `${articoli.length - v.length} disponibili · ${v.length} venduti · guadagno `, saldo);
+    `${scelti.length - v.length} disponibili · ${v.length} venduti · guadagno `, saldo);
 }
 
 function anteprime() {
@@ -72,7 +105,9 @@ function apriScheda(a) {
   corrente = a;
   $('form').reset();
   foto = a ? [...a.foto] : [];
-  for (const k of ['nome', 'categoria', 'pagato', 'vendita']) $(k).value = a?.[k] ?? '';
+  for (const k of ['nome', 'pagato', 'vendita']) $(k).value = a?.[k] ?? '';
+  $('categoria').value = a?.categoria ?? filtroCat;
+  sottocategorie(a?.sotto ?? filtroSotto);
   $('venduto').textContent = a?.venduto ? 'Rimetti disponibile' : 'Segna venduto';
   $('elimina').hidden = !a;
   anteprime();
@@ -89,7 +124,8 @@ async function salva(venduto) {
       id: corrente?.id ?? crypto.randomUUID(),
       creato: corrente?.creato ?? Date.now(),
       nome: $('nome').value.trim(),
-      categoria: $('categoria').value.trim(),
+      categoria: $('categoria').value,
+      sotto: $('sotto').value,
       pagato: num('pagato'),
       vendita: num('vendita'),
       venduto, foto
@@ -137,7 +173,9 @@ $('elimina').onclick = async () => {
 };
 $('chiudi').onclick = () => $('scheda').close();
 $('nuovo').onclick = () => apriScheda(null);
-$('stato').onchange = $('filtro').onchange = disegna;
+$('stato').onchange = disegna;
+$('categoria').replaceChildren(new Option('Scegli…', ''), ...Object.keys(CATEGORIE).map(c => new Option(c, c)));
+$('categoria').onchange = () => sottocategorie();
 
 $('esporta').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(articoli)], { type: 'application/json' }));

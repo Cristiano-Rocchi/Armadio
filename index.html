@@ -28,6 +28,10 @@ label{font-size:13px;display:flex;flex-direction:column;gap:4px}
 #anteprime img{height:160px;border-radius:8px}
 .riga{display:flex;gap:8px;flex-wrap:wrap}
 .riga button{flex:1}
+.chip{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.chip button{border-radius:20px;padding:7px 12px;font-size:14px}
+.chip button[aria-pressed=true]{background:#0f766e;color:#fff;border-color:#0f766e}
+#rigaSotto[hidden]{display:none}
 footer{display:flex;gap:8px;padding:20px 12px}
 footer button{flex:1}
 </style>
@@ -36,8 +40,9 @@ footer button{flex:1}
 <header><h1>Il mio armadio</h1><div id="totali"></div></header>
 <div class="barra">
   <select id="stato"><option value="disp">Disponibili</option><option value="venduti">Venduti</option><option value="tutti">Tutti</option></select>
-  <select id="filtro"></select>
 </div>
+<nav id="filtri" class="chip"></nav>
+<nav id="sottofiltri" class="chip"></nav>
 <main id="griglia"></main>
 <footer>
   <button id="esporta">Salva backup</button>
@@ -52,8 +57,8 @@ footer button{flex:1}
   <label>Scatta una foto<input id="scatta" type="file" accept="image/*" capture="environment"></label>
   <label>Dalla galleria (aggiunge a quelle presenti)<input id="foto" type="file" accept="image/*" multiple></label>
   <label>Nome<input id="nome" required></label>
-  <label>Categoria<input id="categoria" list="categorie" required></label>
-  <datalist id="categorie"></datalist>
+  <label>Categoria<select id="categoria" required></select></label>
+  <label id="rigaSotto">Sottocategoria<select id="sotto" required></select></label>
   <label>Prezzo pagato (€)<input id="pagato" type="number" min="0" step="0.01"></label>
   <label>Prezzo di vendita (€)<input id="vendita" type="number" min="0" step="0.01"></label>
   <div class="riga">

@@ -1,5 +1,5 @@
 // permette di usare l'app anche senza internet
-const CACHE = 'armadio-v2';
+const CACHE = 'armadio-v3';
 const FILE = ['./', 'index.html', 'app.js', 'manifest.json', 'icona-192.png', 'icona-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE))));
 self.addEventListener('fetch', e => e.respondWith(
