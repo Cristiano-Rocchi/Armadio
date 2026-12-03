@@ -54,11 +54,14 @@ function disegna() {
     return b;
   }));
   const v = articoli.filter(a => a.venduto);
-  // il guadagno conta solo i venduti con entrambi i prezzi
-  const g = v.filter(a => a.pagato !== null && a.vendita !== null)
-    .reduce((t, a) => t + a.vendita - a.pagato, 0);
-  $('totali').textContent =
-    `${articoli.length - v.length} disponibili · ${v.length} venduti · guadagno ${euro(g)}`;
+  // incassi dei venduti meno la spesa per tutti gli articoli (calcolo in centesimi)
+  const cent = n => Math.round((n || 0) * 100);
+  const g = articoli.reduce((t, a) => t + (a.venduto ? cent(a.vendita) : 0) - cent(a.pagato), 0) / 100;
+  const saldo = el('b', { textContent: (g > 0 ? '+' : '') + euro(g) });
+  saldo.style.cssText = 'background:#fff;border-radius:6px;padding:2px 8px;color:' +
+    (g < 0 ? '#dc2626' : g > 0 ? '#15803d' : '#18181b');
+  $('totali').replaceChildren(
+    `${articoli.length - v.length} disponibili · ${v.length} venduti · guadagno `, saldo);
 }
 
 function anteprime() {
