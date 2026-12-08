@@ -100,16 +100,71 @@ function disegna() {
     `${scelti.length - v.length} disponibili · ${v.length} venduti · guadagno `, saldo);
 }
 
+async function ruota(src) {
+  const img = await createImageBitmap(await (await fetch(src)).blob());
+  const c = document.createElement('canvas');
+  c.width = img.height;
+  c.height = img.width;
+  const x = c.getContext('2d');
+  x.translate(c.width / 2, c.height / 2);
+  x.rotate(Math.PI / 2);
+  x.drawImage(img, -img.width / 2, -img.height / 2);
+  return c.toDataURL('image/jpeg', 0.75);
+}
+
+function trascina(e, box, da) {
+  e.preventDefault();
+  const maniglia = e.currentTarget;
+  maniglia.setPointerCapture(e.pointerId);
+  box.classList.add('trascinata');
+  let a = da;
+  const muovi = ev => {
+    const sotto = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.anteprima');
+    document.querySelectorAll('.bersaglio').forEach(b => b.classList.remove('bersaglio'));
+    if (sotto && $('anteprime').contains(sotto)) {
+      a = Number(sotto.dataset.i);
+      if (a !== da) sotto.classList.add('bersaglio');
+    }
+  };
+  const fine = ev => {
+    maniglia.removeEventListener('pointermove', muovi);
+    maniglia.removeEventListener('pointerup', fine);
+    maniglia.removeEventListener('pointercancel', fine);
+    if (ev.type === 'pointerup' && a !== da) foto.splice(a, 0, foto.splice(da, 1)[0]);
+    anteprime();
+  };
+  maniglia.addEventListener('pointermove', muovi);
+  maniglia.addEventListener('pointerup', fine);
+  maniglia.addEventListener('pointercancel', fine);
+}
+
 function anteprime() {
   $('anteprime').replaceChildren(...foto.map((src, i) => {
     const box = el('div', { className: 'anteprima' });
-    const x = el('button', { type: 'button', textContent: '✕', onclick: () => {
+    box.dataset.i = i;
+    const pulsante = (testo, classe, etichetta) => {
+      const b = el('button', { type: 'button', textContent: testo, className: classe });
+      b.setAttribute('aria-label', etichetta + ' ' + (i + 1));
+      return b;
+    };
+    const elimina = pulsante('✕', 'elimina-foto', 'Elimina foto');
+    elimina.onclick = () => {
       if (!confirm('Eliminare questa foto?')) return;
       foto.splice(i, 1);
       anteprime();
-    } });
-    x.setAttribute('aria-label', 'Elimina foto ' + (i + 1));
-    box.append(el('img', { src }), x);
+    };
+    const gira = pulsante('⟳', 'ruota-foto', 'Ruota foto');
+    gira.onclick = async () => {
+      try {
+        const nuova = await ruota(src);
+        if (foto[i] !== src) return;
+        foto[i] = nuova;
+        anteprime();
+      } catch { alert('Rotazione non riuscita'); }
+    };
+    const sposta = pulsante('☰', 'sposta-foto', 'Sposta foto');
+    sposta.onpointerdown = e => trascina(e, box, i);
+    box.append(el('img', { src }), elimina, gira, sposta);
     return box;
   }));
 }
